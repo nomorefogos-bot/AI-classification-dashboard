@@ -1,0 +1,1973 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NomoreFogos — Deteção ao Vivo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ── Variables ── */
+:root {
+  --ember:        #E85D04;
+  --ember-light:  #FF7A2E;
+  --ember-dim:    rgba(232,93,4,0.12);
+  --forest:       #2D6A4F;
+  --dark:         #080808;
+  --card:         #0F0F0F;
+  --card-border:  #1C1C1C;
+  --warm-white:   #F5F0EB;
+  --muted:        #8A8078;
+  --very-muted:   #3A3530;
+  --smoke-color:  #FF7A2E;
+  --fire-color:   #FF3333;
+  --font-head:    'Space Grotesk', sans-serif;
+  --font-body:    'Inter', sans-serif;
+  --radius:       12px;
+  --radius-sm:    8px;
+  --header-h:     60px;
+  --stats-h:      52px;
+}
+
+/* ── Reset ── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 14px; }
+body {
+  background: var(--dark);
+  color: var(--warm-white);
+  font-family: var(--font-body);
+  min-height: 100vh;
+  overflow: hidden;
+  position: relative;
+}
+
+/* ── Grain texture ── */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 9999;
+  opacity: 0.35;
+}
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: var(--card); }
+::-webkit-scrollbar-thumb { background: var(--ember); border-radius: 2px; }
+
+/* ── Header ── */
+header {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  height: var(--header-h);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 20px;
+  background: rgba(8,8,8,0.92);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--card-border);
+  z-index: 100;
+  gap: 12px;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+}
+.logo-icon {
+  width: 30px; height: 30px;
+  background: var(--ember);
+  border-radius: 7px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  flex-shrink: 0;
+}
+.logo-text {
+  font-family: var(--font-head);
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: var(--warm-white);
+  letter-spacing: -0.02em;
+}
+
+.header-center {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex: 1;
+  justify-content: center;
+}
+
+.status-badge {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 12px;
+  border-radius: 20px;
+  border: 1px solid var(--card-border);
+  background: var(--card);
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--muted);
+  transition: all 0.3s;
+}
+.status-badge.connected {
+  border-color: rgba(45,106,79,0.5);
+  background: rgba(45,106,79,0.1);
+  color: #4CAF82;
+}
+.status-badge.error {
+  border-color: rgba(255,51,51,0.3);
+  color: #ff6666;
+}
+
+.status-dot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: var(--very-muted);
+  transition: background 0.3s;
+}
+.status-badge.connected .status-dot {
+  background: #4CAF82;
+  box-shadow: 0 0 6px #4CAF82;
+  animation: pulse-green 2s infinite;
+}
+.status-badge.error .status-dot { background: #ff6666; }
+
+.model-badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 20px;
+  border: 1px solid var(--card-border);
+  background: var(--card);
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+.model-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--very-muted);
+}
+.model-badge.loaded .model-dot {
+  background: var(--ember);
+  box-shadow: 0 0 5px var(--ember);
+}
+.model-badge.loaded { color: var(--muted); border-color: rgba(232,93,4,0.2); }
+
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.lang-btn {
+  display: flex;
+  gap: 1px;
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.lang-btn button {
+  background: none;
+  border: none;
+  color: var(--muted);
+  font-family: var(--font-body);
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 5px 10px;
+  cursor: pointer;
+  transition: all 0.2s;
+  letter-spacing: 0.05em;
+}
+.lang-btn button.active { background: var(--ember); color: #fff; }
+.lang-btn button:hover:not(.active) { color: var(--warm-white); }
+
+.icon-btn {
+  width: 34px; height: 34px;
+  border-radius: 8px;
+  border: 1px solid var(--card-border);
+  background: var(--card);
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-size: 15px;
+  flex-shrink: 0;
+}
+.icon-btn:hover { border-color: var(--ember); color: var(--ember); }
+.icon-btn.active { border-color: var(--ember); color: var(--ember); background: var(--ember-dim); }
+
+/* ── Layout ── */
+.layout {
+  display: flex;
+  position: fixed;
+  top: var(--header-h);
+  bottom: var(--stats-h);
+  left: 0; right: 0;
+  overflow: hidden;
+}
+
+/* ── Video panel ── */
+.video-panel {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--card-border);
+  min-width: 0;
+  position: relative;
+}
+
+.video-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--card-border);
+  background: var(--card);
+  flex-shrink: 0;
+}
+.video-title {
+  font-family: var(--font-head);
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--muted);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.live-dot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: var(--ember);
+  animation: pulse-ember 1.5s infinite;
+}
+.video-controls { display: flex; gap: 6px; }
+
+.video-wrap {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #050505;
+  overflow: hidden;
+  position: relative;
+}
+.video-wrap img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.flash-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.1s;
+  border: 3px solid transparent;
+}
+.flash-overlay.fire { border-color: var(--fire-color); box-shadow: inset 0 0 40px rgba(255,51,51,0.2); }
+.flash-overlay.smoke { border-color: var(--smoke-color); box-shadow: inset 0 0 40px rgba(255,122,46,0.15); }
+.flash-overlay.show { opacity: 1; animation: flash-anim 0.8s forwards; }
+
+/* ── Log panel ── */
+.log-panel {
+  width: 320px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--card);
+}
+
+.log-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--card-border);
+  flex-shrink: 0;
+}
+.log-title {
+  font-family: var(--font-head);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--muted);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.clear-btn {
+  background: none;
+  border: 1px solid var(--card-border);
+  color: var(--muted);
+  border-radius: 6px;
+  padding: 3px 9px;
+  font-size: 0.7rem;
+  font-family: var(--font-body);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.clear-btn:hover { border-color: var(--ember); color: var(--ember); }
+
+.log-items {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.log-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  gap: 10px;
+  color: var(--very-muted);
+  font-size: 0.8rem;
+  text-align: center;
+}
+.log-empty-icon { font-size: 2rem; opacity: 0.3; }
+
+.log-item {
+  background: #141414;
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  animation: slide-in 0.25s ease;
+  transition: border-color 0.2s;
+}
+.log-item.fire  { border-left: 3px solid var(--fire-color); }
+.log-item.smoke { border-left: 3px solid var(--smoke-color); }
+.log-item:hover { border-color: #2a2a2a; }
+
+.log-item-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.log-item-label {
+  font-family: var(--font-head);
+  font-weight: 600;
+  font-size: 0.82rem;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.log-item-label.fire  { color: var(--fire-color); }
+.log-item-label.smoke { color: var(--smoke-color); }
+.log-conf {
+  font-size: 0.72rem;
+  background: rgba(255,255,255,0.05);
+  padding: 2px 7px;
+  border-radius: 10px;
+  color: var(--muted);
+}
+.log-time {
+  font-size: 0.68rem;
+  color: var(--very-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Stats bar ── */
+.stats-bar {
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  height: var(--stats-h);
+  background: rgba(8,8,8,0.95);
+  border-top: 1px solid var(--card-border);
+  display: flex;
+  align-items: center;
+  padding: 0 20px;
+  gap: 0;
+  z-index: 100;
+}
+.stat {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 20px;
+  border-right: 1px solid var(--card-border);
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.stat:first-child { padding-left: 0; }
+.stat:last-child { border-right: none; margin-left: auto; }
+.stat-value {
+  font-family: var(--font-head);
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--warm-white);
+  font-variant-numeric: tabular-nums;
+}
+.stat-value.smoke { color: var(--smoke-color); }
+.stat-value.fire  { color: var(--fire-color); }
+
+/* ── Settings Panel ── */
+.settings-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.5);
+  z-index: 200;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s;
+  backdrop-filter: blur(2px);
+}
+.settings-overlay.open { opacity: 1; pointer-events: all; }
+
+.settings-panel {
+  position: fixed;
+  top: 0; right: 0; bottom: 0;
+  width: 420px;
+  background: var(--card);
+  border-left: 1px solid var(--card-border);
+  z-index: 201;
+  transform: translateX(100%);
+  transition: transform 0.35s cubic-bezier(0.25,0.46,0.45,0.94);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.settings-panel.open { transform: translateX(0); }
+
+.settings-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 20px;
+  border-bottom: 1px solid var(--card-border);
+  flex-shrink: 0;
+}
+.settings-title {
+  font-family: var(--font-head);
+  font-size: 1rem;
+  font-weight: 600;
+}
+.settings-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.form-group { display: flex; flex-direction: column; gap: 8px; }
+.form-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--muted);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.form-input {
+  background: #141414;
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-sm);
+  color: var(--warm-white);
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  padding: 10px 12px;
+  width: 100%;
+  outline: none;
+  transition: border-color 0.2s;
+}
+.form-input:focus { border-color: rgba(232,93,4,0.5); box-shadow: 0 0 0 3px rgba(232,93,4,0.08); }
+.form-input::placeholder { color: var(--very-muted); }
+
+.form-hint {
+  font-size: 0.72rem;
+  color: var(--very-muted);
+  line-height: 1.5;
+}
+.form-hint a { color: var(--ember); text-decoration: none; }
+.form-hint a:hover { text-decoration: underline; }
+
+.slider-wrap { display: flex; flex-direction: column; gap: 8px; }
+.slider-top { display: flex; justify-content: space-between; align-items: center; }
+.slider-val {
+  font-family: var(--font-head);
+  font-weight: 700;
+  font-size: 1.1rem;
+  color: var(--ember);
+}
+input[type=range] {
+  -webkit-appearance: none;
+  width: 100%;
+  height: 4px;
+  background: var(--card-border);
+  border-radius: 2px;
+  outline: none;
+}
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 18px; height: 18px;
+  border-radius: 50%;
+  background: var(--ember);
+  cursor: pointer;
+  box-shadow: 0 0 8px rgba(232,93,4,0.4);
+}
+
+.toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.toggle-label { font-size: 0.85rem; }
+.toggle {
+  width: 42px; height: 24px;
+  background: var(--card-border);
+  border-radius: 12px;
+  position: relative;
+  cursor: pointer;
+  transition: background 0.2s;
+  border: none;
+  flex-shrink: 0;
+}
+.toggle.on { background: var(--ember); }
+.toggle::after {
+  content: '';
+  position: absolute;
+  width: 18px; height: 18px;
+  background: white;
+  border-radius: 50%;
+  top: 3px; left: 3px;
+  transition: transform 0.2s;
+}
+.toggle.on::after { transform: translateX(18px); }
+
+.btn-primary {
+  background: var(--ember);
+  color: white;
+  border: none;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-head);
+  font-weight: 600;
+  font-size: 0.85rem;
+  padding: 11px 18px;
+  cursor: pointer;
+  width: 100%;
+  transition: all 0.2s;
+  letter-spacing: 0.02em;
+}
+.btn-primary:hover {
+  background: var(--ember-light);
+  box-shadow: 0 0 20px rgba(232,93,4,0.3);
+}
+
+.btn-secondary {
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-body);
+  font-size: 0.8rem;
+  padding: 8px 14px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.btn-secondary:hover { border-color: var(--muted); color: var(--warm-white); }
+
+.divider {
+  height: 1px;
+  background: var(--card-border);
+  margin: 4px 0;
+}
+
+/* ── DJI Instructions ── */
+.instructions-section {
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.instructions-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  cursor: pointer;
+  background: #141414;
+  border: none;
+  width: 100%;
+  text-align: left;
+  color: var(--warm-white);
+  font-family: var(--font-head);
+  font-size: 0.85rem;
+  font-weight: 600;
+  transition: background 0.2s;
+}
+.instructions-toggle:hover { background: #1a1a1a; }
+.instructions-toggle .arrow {
+  font-size: 0.7rem;
+  color: var(--muted);
+  transition: transform 0.2s;
+}
+.instructions-toggle.open .arrow { transform: rotate(180deg); }
+
+.instructions-body {
+  display: none;
+  padding: 16px;
+  background: #0c0c0c;
+  border-top: 1px solid var(--card-border);
+}
+.instructions-body.open { display: block; }
+
+.rtmp-server-box {
+  background: var(--ember-dim);
+  border: 1px solid rgba(232,93,4,0.2);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  margin-bottom: 14px;
+}
+.rtmp-server-url {
+  font-family: monospace;
+  font-size: 0.85rem;
+  color: var(--ember-light);
+  word-break: break-all;
+}
+.rtmp-server-label {
+  font-size: 0.7rem;
+  color: var(--muted);
+  margin-bottom: 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.step {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 12px;
+  align-items: flex-start;
+}
+.step-num {
+  width: 22px; height: 22px;
+  border-radius: 50%;
+  background: var(--ember);
+  color: white;
+  font-family: var(--font-head);
+  font-weight: 700;
+  font-size: 0.7rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+.step-text {
+  font-size: 0.78rem;
+  color: var(--muted);
+  line-height: 1.55;
+}
+.step-text strong { color: var(--warm-white); }
+.step-text code {
+  background: rgba(255,255,255,0.07);
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-family: monospace;
+  font-size: 0.82em;
+  color: var(--ember-light);
+}
+
+.warning-box {
+  background: rgba(255,122,46,0.06);
+  border: 1px solid rgba(255,122,46,0.2);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  font-size: 0.76rem;
+  color: var(--muted);
+  line-height: 1.5;
+  margin-top: 10px;
+}
+.warning-box strong { color: var(--smoke-color); }
+
+/* ── Toast ── */
+.toast-container {
+  position: fixed;
+  bottom: calc(var(--stats-h) + 16px);
+  right: 16px;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 8px;
+  z-index: 300;
+  pointer-events: none;
+}
+.toast {
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius);
+  padding: 12px 16px;
+  min-width: 240px;
+  max-width: 300px;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  animation: toast-in 0.3s ease;
+  pointer-events: none;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+}
+.toast.fire  { border-left: 3px solid var(--fire-color); }
+.toast.smoke { border-left: 3px solid var(--smoke-color); }
+.toast-icon { font-size: 1.2rem; flex-shrink: 0; }
+.toast-content { flex: 1; }
+.toast-title {
+  font-family: var(--font-head);
+  font-weight: 600;
+  font-size: 0.85rem;
+  margin-bottom: 2px;
+}
+.toast.fire .toast-title  { color: var(--fire-color); }
+.toast.smoke .toast-title { color: var(--smoke-color); }
+.toast-sub { font-size: 0.73rem; color: var(--muted); }
+
+/* ── Animations ── */
+@keyframes pulse-green {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(76,175,130,0.4); }
+  50%       { box-shadow: 0 0 0 6px rgba(76,175,130,0); }
+}
+@keyframes pulse-ember {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.4; }
+}
+@keyframes slide-in {
+  from { opacity: 0; transform: translateY(-8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes toast-in {
+  from { opacity: 0; transform: translateX(20px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+@keyframes flash-anim {
+  0%   { opacity: 1; }
+  60%  { opacity: 0.8; }
+  100% { opacity: 0; }
+}
+
+/* ── Responsive ── */
+@media (max-width: 768px) {
+  .layout { flex-direction: column; }
+  .log-panel { width: 100%; height: 200px; border-right: none; border-top: 1px solid var(--card-border); }
+  .settings-panel { width: 100%; }
+  .header-center { display: none; }
+}
+
+/* ── Onboarding Modal ── */
+.onboarding-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.82);
+  backdrop-filter: blur(6px);
+  z-index: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.onboarding-backdrop.hidden { display: none; }
+
+.onboarding-modal {
+  background: #111111;
+  border: 1px solid var(--card-border);
+  border-radius: 18px;
+  width: 100%;
+  max-width: 480px;
+  overflow: hidden;
+  box-shadow: 0 32px 80px rgba(0,0,0,0.7);
+  animation: slide-in 0.3s ease;
+}
+
+.onboarding-header {
+  padding: 28px 28px 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+.onboarding-logo {
+  width: 44px; height: 44px;
+  background: var(--ember);
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  flex-shrink: 0;
+}
+.onboarding-close {
+  background: none;
+  border: none;
+  color: var(--very-muted);
+  font-size: 18px;
+  cursor: pointer;
+  padding: 4px;
+  line-height: 1;
+  border-radius: 6px;
+  transition: color 0.2s;
+}
+.onboarding-close:hover { color: var(--muted); }
+
+.onboarding-body {
+  padding: 24px 28px 28px;
+}
+.onboarding-step-label {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ember);
+  margin-bottom: 8px;
+}
+.onboarding-title {
+  font-family: var(--font-head);
+  font-size: 1.45rem;
+  font-weight: 700;
+  color: var(--warm-white);
+  line-height: 1.25;
+  margin-bottom: 10px;
+  letter-spacing: -0.02em;
+}
+.onboarding-desc {
+  font-size: 0.84rem;
+  color: var(--muted);
+  line-height: 1.65;
+  margin-bottom: 20px;
+}
+.onboarding-desc strong { color: var(--warm-white); }
+
+.onboarding-checklist {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+.onboarding-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-sm);
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+.onboarding-check-icon {
+  font-size: 16px;
+  flex-shrink: 0;
+  width: 22px;
+  text-align: center;
+}
+.onboarding-check strong { color: var(--warm-white); display: block; }
+
+/* RTMP server status box */
+.rtmp-status-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--card-border);
+  background: var(--card);
+  margin-bottom: 16px;
+  gap: 12px;
+}
+.rtmp-status-box.ok {
+  border-color: rgba(45,106,79,0.5);
+  background: rgba(45,106,79,0.08);
+}
+.rtmp-status-box.error {
+  border-color: rgba(232,93,4,0.25);
+  background: var(--ember-dim);
+}
+.rtmp-status-left { display: flex; align-items: center; gap: 10px; }
+.rtmp-status-dot {
+  width: 9px; height: 9px;
+  border-radius: 50%;
+  background: var(--very-muted);
+  flex-shrink: 0;
+}
+.rtmp-status-box.ok .rtmp-status-dot {
+  background: #4CAF82;
+  box-shadow: 0 0 6px #4CAF82;
+}
+.rtmp-status-box.error .rtmp-status-dot {
+  background: var(--ember);
+  animation: pulse-ember 1.5s infinite;
+}
+.rtmp-status-text { font-size: 0.82rem; }
+.rtmp-status-text strong { color: var(--warm-white); display: block; margin-bottom: 1px; }
+.rtmp-status-text span { color: var(--muted); font-size: 0.76rem; }
+.rtmp-status-retry {
+  background: none;
+  border: 1px solid var(--card-border);
+  border-radius: 6px;
+  color: var(--muted);
+  font-size: 0.73rem;
+  padding: 5px 10px;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all 0.2s;
+}
+.rtmp-status-retry:hover { border-color: var(--ember); color: var(--ember); }
+
+.onboarding-code-box {
+  background: #0a0a0a;
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  margin-bottom: 14px;
+  font-family: monospace;
+  font-size: 0.82rem;
+  color: #a0c4ff;
+}
+.onboarding-code-box + .onboarding-code-box { margin-top: -8px; }
+
+/* RTMP URL copy box */
+.rtmp-url-copy {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px;
+  background: var(--ember-dim);
+  border: 1px solid rgba(232,93,4,0.25);
+  border-radius: var(--radius-sm);
+  margin-bottom: 16px;
+}
+.rtmp-url-value {
+  flex: 1;
+  font-family: monospace;
+  font-size: 0.84rem;
+  color: var(--ember-light);
+  word-break: break-all;
+}
+.copy-btn {
+  background: none;
+  border: 1px solid rgba(232,93,4,0.3);
+  border-radius: 6px;
+  color: var(--ember);
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 5px 10px;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all 0.2s;
+  font-family: var(--font-body);
+}
+.copy-btn:hover { background: var(--ember); color: white; }
+.copy-btn.copied { background: #2D6A4F; border-color: #2D6A4F; color: white; }
+
+.onboarding-steps-mini {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-bottom: 16px;
+}
+.onboarding-step-mini {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+.step-num-mini {
+  width: 20px; height: 20px;
+  border-radius: 50%;
+  background: var(--card-border);
+  color: var(--muted);
+  font-family: var(--font-head);
+  font-weight: 700;
+  font-size: 0.65rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+.step-text-mini {
+  font-size: 0.79rem;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.step-text-mini strong { color: var(--warm-white); }
+.step-text-mini code {
+  background: rgba(255,255,255,0.07);
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-family: monospace;
+  font-size: 0.82em;
+  color: var(--ember-light);
+}
+
+/* RTMP input in onboarding */
+.onboarding-input-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.onboarding-input-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--muted);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.onboarding-input {
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-sm);
+  color: var(--warm-white);
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  padding: 11px 14px;
+  width: 100%;
+  outline: none;
+  transition: border-color 0.2s;
+}
+.onboarding-input:focus { border-color: var(--ember); }
+.onboarding-input::placeholder { color: var(--very-muted); }
+
+/* Footer nav */
+.onboarding-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 28px 24px;
+  gap: 12px;
+}
+.onboarding-dots {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.onboarding-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--very-muted);
+  transition: all 0.2s;
+}
+.onboarding-dot.active {
+  background: var(--ember);
+  width: 18px;
+  border-radius: 3px;
+}
+.onboarding-nav {
+  display: flex;
+  gap: 8px;
+}
+.onboarding-back {
+  background: none;
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-sm);
+  color: var(--muted);
+  font-family: var(--font-body);
+  font-size: 0.82rem;
+  padding: 9px 16px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.onboarding-back:hover { border-color: var(--muted); color: var(--warm-white); }
+.onboarding-next {
+  background: var(--ember);
+  border: none;
+  border-radius: var(--radius-sm);
+  color: white;
+  font-family: var(--font-head);
+  font-weight: 600;
+  font-size: 0.85rem;
+  padding: 9px 20px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.onboarding-next:hover { background: var(--ember-light); box-shadow: 0 0 16px rgba(232,93,4,0.3); }
+</style>
+</head>
+<body>
+
+<!-- ═══ HEADER ═══ -->
+<header>
+  <div class="logo">
+    <div class="logo-icon">🔥</div>
+    <span class="logo-text">nomorefogos</span>
+  </div>
+
+  <div class="header-center">
+    <div class="status-badge" id="status-badge">
+      <div class="status-dot" id="status-dot"></div>
+      <span id="status-text" data-i18n="status_disconnected"></span>
+    </div>
+    <div class="model-badge" id="model-badge">
+      <div class="model-dot" id="model-dot"></div>
+      <span id="model-text" data-i18n="model_loading"></span>
+    </div>
+  </div>
+
+  <div class="header-right">
+    <div class="lang-btn">
+      <button id="btn-pt" class="active" onclick="setLang('pt')">PT</button>
+      <button id="btn-en" onclick="setLang('en')">EN</button>
+    </div>
+    <button class="icon-btn" id="audio-btn" onclick="toggleAudio()" title="Alertas Sonoros">🔔</button>
+    <button class="icon-btn" onclick="openOnboarding()" title="Guia de configuração">?</button>
+    <button class="icon-btn" id="settings-btn" onclick="toggleSettings()">⚙️</button>
+  </div>
+</header>
+
+<!-- ═══ LAYOUT ═══ -->
+<div class="layout">
+
+  <!-- Video Panel -->
+  <div class="video-panel">
+    <div class="video-header">
+      <div class="video-title">
+        <div class="live-dot" id="live-dot"></div>
+        <span data-i18n="live_feed"></span>
+      </div>
+      <div class="video-controls">
+        <button class="icon-btn" onclick="resetCounts()" title="Reset contadores">↺</button>
+      </div>
+    </div>
+    <div class="video-wrap">
+      <img id="video-feed" src="/video_feed" alt="Live Feed">
+      <div class="flash-overlay" id="flash-overlay"></div>
+    </div>
+  </div>
+
+  <!-- Log Panel -->
+  <div class="log-panel">
+    <div class="log-header">
+      <span class="log-title" data-i18n="detection_log"></span>
+      <button class="clear-btn" onclick="clearLog()" data-i18n="clear_btn"></button>
+    </div>
+    <div class="log-items" id="log-items">
+      <div class="log-empty" id="log-empty">
+        <div class="log-empty-icon">🔍</div>
+        <span data-i18n="log_empty"></span>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ═══ STATS BAR ═══ -->
+<div class="stats-bar">
+  <div class="stat">
+    <span data-i18n="total_detections"></span>
+    <span class="stat-value" id="total-val">0</span>
+  </div>
+  <div class="stat">
+    <span data-i18n="smoke"></span>
+    <span class="stat-value smoke" id="smoke-val">0</span>
+  </div>
+  <div class="stat">
+    <span data-i18n="fire"></span>
+    <span class="stat-value fire" id="fire-val">0</span>
+  </div>
+  <div class="stat">
+    <span data-i18n="session"></span>
+    <span class="stat-value" id="session-val">00:00:00</span>
+  </div>
+  <div class="stat" id="error-stat" style="display:none; color: #ff6666;">
+    <span id="error-text"></span>
+  </div>
+</div>
+
+<!-- ═══ SETTINGS OVERLAY ═══ -->
+<div class="settings-overlay" id="settings-overlay" onclick="closeSettings()"></div>
+
+<!-- ═══ SETTINGS PANEL ═══ -->
+<div class="settings-panel" id="settings-panel">
+  <div class="settings-header">
+    <span class="settings-title" data-i18n="settings_title"></span>
+    <button class="icon-btn" onclick="closeSettings()">✕</button>
+  </div>
+  <div class="settings-body">
+
+    <!-- RTMP URL -->
+    <div class="form-group">
+      <label class="form-label" data-i18n="rtmp_label"></label>
+      <input type="text" id="rtmp-input" class="form-input" data-i18n-placeholder="rtmp_placeholder">
+      <div class="form-hint" data-i18n="rtmp_hint"></div>
+    </div>
+
+    <!-- Confidence -->
+    <div class="form-group">
+      <label class="form-label" data-i18n="conf_label"></label>
+      <div class="slider-wrap">
+        <div class="slider-top">
+          <span class="form-hint" data-i18n="conf_hint"></span>
+          <span class="slider-val" id="conf-val-display">25%</span>
+        </div>
+        <input type="range" id="conf-slider" min="5" max="90" value="25"
+               oninput="document.getElementById('conf-val-display').textContent=this.value+'%'">
+      </div>
+    </div>
+
+    <!-- Audio toggle -->
+    <div class="form-group">
+      <label class="form-label" data-i18n="audio_label"></label>
+      <div class="toggle-row">
+        <span class="toggle-label" data-i18n="audio_toggle_label"></span>
+        <button class="toggle on" id="audio-toggle" onclick="toggleAudio()"></button>
+      </div>
+    </div>
+
+    <button class="btn-primary" onclick="applyConfig()" data-i18n="apply_btn"></button>
+
+    <div class="divider"></div>
+
+    <!-- DJI Instructions -->
+    <div class="instructions-section">
+      <button class="instructions-toggle" id="dji-toggle" onclick="toggleDJI()">
+        <span data-i18n="dji_title"></span>
+        <span class="arrow">▼</span>
+      </button>
+      <div class="instructions-body" id="dji-body">
+
+        <div class="rtmp-server-label" data-i18n="your_rtmp_url"></div>
+        <div class="rtmp-server-box">
+          <div class="rtmp-server-url" id="rtmp-example-url">Carregando...</div>
+        </div>
+
+        <!-- Step 0: RTMP Server -->
+        <div class="step">
+          <div class="step-num">0</div>
+          <div class="step-text" data-i18n="dji_step0"></div>
+        </div>
+        <div class="step">
+          <div class="step-num">1</div>
+          <div class="step-text" data-i18n="dji_step1"></div>
+        </div>
+        <div class="step">
+          <div class="step-num">2</div>
+          <div class="step-text" data-i18n="dji_step2"></div>
+        </div>
+        <div class="step">
+          <div class="step-num">3</div>
+          <div class="step-text" data-i18n="dji_step3"></div>
+        </div>
+        <div class="step">
+          <div class="step-num">4</div>
+          <div class="step-text" data-i18n="dji_step4"></div>
+        </div>
+        <div class="step">
+          <div class="step-num">5</div>
+          <div class="step-text" data-i18n="dji_step5"></div>
+        </div>
+
+        <div class="warning-box" data-i18n="dji_warning"></div>
+      </div>
+    </div>
+
+    <!-- Test with local file -->
+    <div class="form-group">
+      <label class="form-label" data-i18n="test_label"></label>
+      <div class="form-hint" data-i18n="test_hint"></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ═══ ONBOARDING MODAL ═══ -->
+<div class="onboarding-backdrop hidden" id="onboarding-backdrop">
+  <div class="onboarding-modal">
+
+    <div class="onboarding-header">
+      <div class="onboarding-logo">🔥</div>
+      <button class="onboarding-close" onclick="closeOnboarding()">✕</button>
+    </div>
+
+    <div class="onboarding-body" id="onboarding-body">
+      <!-- Preenchido via JS -->
+    </div>
+
+    <div class="onboarding-footer">
+      <div class="onboarding-dots" id="onboarding-dots"></div>
+      <div class="onboarding-nav">
+        <button class="onboarding-back" id="onboarding-back" onclick="onboardingPrev()">Voltar</button>
+        <button class="onboarding-next" id="onboarding-next" onclick="onboardingNext()">Continuar</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ═══ TOAST CONTAINER ═══ -->
+<div class="toast-container" id="toast-container"></div>
+
+<script>
+// ── i18n ─────────────────────────────────────────────────────────────────────
+const T = {
+  pt: {
+    status_connected:    'Ligado',
+    status_disconnected: 'Desligado',
+    status_connecting:   'A ligar...',
+    model_loading:       'Modelo: a carregar...',
+    model_loaded:        'Modelo: carregado',
+    model_error:         'Modelo: erro',
+    live_feed:           'TRANSMISSÃO AO VIVO',
+    detection_log:       'REGISTO DE DETEÇÕES',
+    clear_btn:           'Limpar',
+    log_empty:           'Sem deteções ainda.\nAguardando transmissão...',
+    total_detections:    'Total',
+    smoke:               'Fumo',
+    fire:                'Fogo',
+    session:             'Sessão',
+    settings_title:      'Configurações',
+    rtmp_label:          'Endereço RTMP',
+    rtmp_placeholder:    'rtmp://192.168.1.100:1935/live/drone',
+    rtmp_hint:           'Endereço do servidor RTMP onde o drone transmite o vídeo. Usa o endereço IP gerado abaixo.',
+    conf_label:          'Limiar de Confiança',
+    conf_hint:           'Deteções abaixo deste valor são ignoradas',
+    audio_label:         'Alertas Sonoros',
+    audio_toggle_label:  'Ativar alertas de áudio ao detetar fumo ou fogo',
+    apply_btn:           'Aplicar Configurações',
+    dji_title:           '📡 Como configurar o DJI',
+    your_rtmp_url:       'O TEU ENDEREÇO RTMP (copiar para o DJI)',
+    dji_step0:           '<strong>Servidor RTMP obrigatório.</strong> Instala o Node Media Server: <code>npm install -g node-media-server</code> e executa <code>npx node-media-server</code>. Isto cria um servidor RTMP local na porta 1935.',
+    dji_step1:           'Liga o PC e o telemóvel à <strong>mesma rede WiFi</strong>. Abre a app <strong>DJI Fly</strong> ou <strong>DJI GO 4</strong>.',
+    dji_step2:           'Vai a <strong>Configurações</strong> (ícone ⚙️ no canto superior direito da câmara).',
+    dji_step3:           'Seleciona <strong>Transmissão</strong> ou <strong>Live Streaming</strong>. Escolhe a opção <strong>RTMP personalizado</strong> ou <strong>Custom RTMP</strong>.',
+    dji_step4:           'Cola o endereço RTMP mostrado acima no campo de URL.',
+    dji_step5:           'Clica em <strong>Iniciar transmissão</strong>. O vídeo deverá aparecer no dashboard em segundos.',
+    dji_warning:         '<strong>Nota:</strong> O PC e o telemóvel/controlo remoto devem estar na mesma rede. Se usares hotspot do telemóvel, o endereço IP muda — verifica sempre o endereço mostrado acima.',
+    test_label:          'Testar com ficheiro local',
+    test_hint:           'Para testar sem drone, cola o caminho do ficheiro de vídeo no campo RTMP. Ex: C:\\Users\\...\\DJI_0077.MP4',
+    toast_fire:          'FOGO DETETADO',
+    toast_smoke:         'FUMO DETETADO',
+    toast_conf:          'Confiança',
+  },
+  en: {
+    status_connected:    'Connected',
+    status_disconnected: 'Disconnected',
+    status_connecting:   'Connecting...',
+    model_loading:       'Model: loading...',
+    model_loaded:        'Model: loaded',
+    model_error:         'Model: error',
+    live_feed:           'LIVE FEED',
+    detection_log:       'DETECTION LOG',
+    clear_btn:           'Clear',
+    log_empty:           'No detections yet.\nWaiting for stream...',
+    total_detections:    'Total',
+    smoke:               'Smoke',
+    fire:                'Fire',
+    session:             'Session',
+    settings_title:      'Settings',
+    rtmp_label:          'RTMP Address',
+    rtmp_placeholder:    'rtmp://192.168.1.100:1935/live/drone',
+    rtmp_hint:           'RTMP server address where the drone streams video. Use the IP address generated below.',
+    conf_label:          'Confidence Threshold',
+    conf_hint:           'Detections below this value are ignored',
+    audio_label:         'Audio Alerts',
+    audio_toggle_label:  'Enable audio alerts when smoke or fire is detected',
+    apply_btn:           'Apply Settings',
+    dji_title:           '📡 How to configure DJI',
+    your_rtmp_url:       'YOUR RTMP ADDRESS (copy to DJI)',
+    dji_step0:           '<strong>RTMP server required.</strong> Install Node Media Server: <code>npm install -g node-media-server</code> then run <code>npx node-media-server</code>. This creates a local RTMP server on port 1935.',
+    dji_step1:           'Connect your PC and phone to the <strong>same WiFi network</strong>. Open the <strong>DJI Fly</strong> or <strong>DJI GO 4</strong> app.',
+    dji_step2:           'Go to <strong>Settings</strong> (⚙️ icon in the top right of the camera view).',
+    dji_step3:           'Select <strong>Transmission</strong> or <strong>Live Streaming</strong>. Choose <strong>Custom RTMP</strong>.',
+    dji_step4:           'Paste the RTMP address shown above into the URL field.',
+    dji_step5:           'Tap <strong>Start Streaming</strong>. The video should appear in the dashboard within seconds.',
+    dji_warning:         '<strong>Note:</strong> Your PC and phone/remote must be on the same network. If using a phone hotspot, the IP address changes — always check the address shown above.',
+    test_label:          'Test with local file',
+    test_hint:           'To test without a drone, paste the video file path in the RTMP field. E.g: C:\\Users\\...\\DJI_0077.MP4',
+    toast_fire:          'FIRE DETECTED',
+    toast_smoke:         'SMOKE DETECTED',
+    toast_conf:          'Confidence',
+  }
+};
+
+// ── State ─────────────────────────────────────────────────────────────────────
+let lang         = 'pt';
+let audioEnabled = true;
+let logItems     = [];
+const MAX_LOG    = 80;
+let sessionStart = Date.now();
+const lastAlert  = { smoke: 0, fire: 0 };
+const ALERT_GAP  = 6000; // ms between alerts per class
+
+// ── Language ──────────────────────────────────────────────────────────────────
+function setLang(l) {
+  lang = l;
+  document.getElementById('btn-pt').classList.toggle('active', l === 'pt');
+  document.getElementById('btn-en').classList.toggle('active', l === 'en');
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const key = el.getAttribute('data-i18n');
+    if (T[l][key] !== undefined) {
+      el.innerHTML = T[l][key];
+    }
+  });
+  document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+    const key = el.getAttribute('data-i18n-placeholder');
+    if (T[l][key] !== undefined) el.placeholder = T[l][key];
+  });
+  renderLog();
+}
+
+// ── Audio ─────────────────────────────────────────────────────────────────────
+function playAlert(type) {
+  if (!audioEnabled) return;
+  try {
+    const ctx  = new (window.AudioContext || window.webkitAudioContext)();
+    const osc  = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.type = 'sine';
+
+    if (type === 'fire') {
+      // Urgent double beep
+      osc.frequency.setValueAtTime(1100, ctx.currentTime);
+      osc.frequency.setValueAtTime(900, ctx.currentTime + 0.18);
+      osc.frequency.setValueAtTime(1100, ctx.currentTime + 0.36);
+      gain.gain.setValueAtTime(0.4, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.7);
+      osc.start(ctx.currentTime);
+      osc.stop(ctx.currentTime + 0.7);
+    } else {
+      // Softer single beep
+      osc.frequency.setValueAtTime(700, ctx.currentTime);
+      gain.gain.setValueAtTime(0.25, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.5);
+      osc.start(ctx.currentTime);
+      osc.stop(ctx.currentTime + 0.5);
+    }
+  } catch (e) { /* audio not available */ }
+}
+
+function toggleAudio() {
+  audioEnabled = !audioEnabled;
+  const btn = document.getElementById('audio-btn');
+  const tog = document.getElementById('audio-toggle');
+  btn.classList.toggle('active', audioEnabled);
+  btn.textContent = audioEnabled ? '🔔' : '🔕';
+  tog.classList.toggle('on', audioEnabled);
+}
+
+// ── Toast ─────────────────────────────────────────────────────────────────────
+function showToast(event) {
+  const container = document.getElementById('toast-container');
+  const toast     = document.createElement('div');
+  const isFire    = event.cls === 'fire';
+
+  toast.className  = `toast ${event.cls}`;
+  toast.innerHTML  = `
+    <div class="toast-icon">${isFire ? '🔥' : '💨'}</div>
+    <div class="toast-content">
+      <div class="toast-title">${T[lang][isFire ? 'toast_fire' : 'toast_smoke']}</div>
+      <div class="toast-sub">${T[lang].toast_conf}: ${Math.round(event.confidence * 100)}% &nbsp;·&nbsp; ${fmtTime(event.timestamp)}</div>
+    </div>`;
+
+  container.appendChild(toast);
+  setTimeout(() => {
+    toast.style.transition = 'opacity 0.4s';
+    toast.style.opacity    = '0';
+    setTimeout(() => toast.remove(), 400);
+  }, 3500);
+}
+
+// ── Flash overlay ─────────────────────────────────────────────────────────────
+function flashScreen(cls) {
+  const el = document.getElementById('flash-overlay');
+  el.className = `flash-overlay ${cls} show`;
+  setTimeout(() => el.className = 'flash-overlay', 800);
+}
+
+// ── Detection Log ─────────────────────────────────────────────────────────────
+function fmtTime(iso) {
+  const d = new Date(iso);
+  return d.toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+}
+
+function addDetection(event) {
+  logItems.unshift(event);
+  if (logItems.length > MAX_LOG) logItems.pop();
+  renderLog();
+}
+
+function renderLog() {
+  const container = document.getElementById('log-items');
+  const empty     = document.getElementById('log-empty');
+
+  if (logItems.length === 0) {
+    empty.style.display = 'flex';
+    container.innerHTML = '';
+    container.appendChild(empty);
+    return;
+  }
+
+  const isFire = e => e.cls === 'fire';
+  const html   = logItems.map(e => `
+    <div class="log-item ${e.cls}">
+      <div class="log-item-top">
+        <div class="log-item-label ${e.cls}">
+          ${isFire(e) ? '🔥' : '💨'}
+          ${lang === 'pt' ? e.name_pt : e.name_en}
+        </div>
+        <span class="log-conf">${Math.round(e.confidence * 100)}%</span>
+      </div>
+      <div class="log-time">${fmtTime(e.timestamp)}</div>
+    </div>`).join('');
+
+  container.innerHTML = html;
+}
+
+function clearLog() {
+  logItems = [];
+  renderLog();
+}
+
+// ── Counters ──────────────────────────────────────────────────────────────────
+function updateCounts(counts) {
+  const smoke = counts.smoke || 0;
+  const fire  = counts.fire  || 0;
+  document.getElementById('smoke-val').textContent = smoke;
+  document.getElementById('fire-val').textContent  = fire;
+  document.getElementById('total-val').textContent = smoke + fire;
+}
+
+async function resetCounts() {
+  await fetch('/api/reset', { method: 'POST' });
+  clearLog();
+}
+
+// ── Session Timer ─────────────────────────────────────────────────────────────
+function updateSession() {
+  const s   = Math.floor((Date.now() - sessionStart) / 1000);
+  const hh  = String(Math.floor(s / 3600)).padStart(2, '0');
+  const mm  = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
+  const ss  = String(s % 60).padStart(2, '0');
+  document.getElementById('session-val').textContent = `${hh}:${mm}:${ss}`;
+}
+setInterval(updateSession, 1000);
+
+// ── Status ────────────────────────────────────────────────────────────────────
+function updateStatus(connected, modelLoaded, error) {
+  const badge = document.getElementById('status-badge');
+  const text  = document.getElementById('status-text');
+  const dot   = document.getElementById('live-dot');
+
+  badge.className = `status-badge ${connected ? 'connected' : (error ? 'error' : '')}`;
+  text.textContent = T[lang][connected ? 'status_connected' : 'status_disconnected'];
+  dot.style.animationPlayState = connected ? 'running' : 'paused';
+  dot.style.opacity = connected ? '1' : '0.3';
+
+  const mBadge = document.getElementById('model-badge');
+  const mText  = document.getElementById('model-text');
+  mBadge.className = `model-badge ${modelLoaded ? 'loaded' : ''}`;
+  mText.textContent = T[lang][modelLoaded ? 'model_loaded' : 'model_error'];
+
+  const errStat = document.getElementById('error-stat');
+  if (error && !connected) {
+    errStat.style.display = 'flex';
+    document.getElementById('error-text').textContent = error;
+  } else {
+    errStat.style.display = 'none';
+  }
+}
+
+// ── SSE ───────────────────────────────────────────────────────────────────────
+function connectSSE() {
+  const es = new EventSource('/events');
+
+  es.onmessage = e => {
+    const data = JSON.parse(e.data);
+
+    if (data.type === 'heartbeat') {
+      updateStatus(data.connected, data.model_loaded, data.last_error);
+      updateCounts(data.detection_count);
+      return;
+    }
+
+    if (data.type === 'detection') {
+      addDetection(data);
+      updateCounts({ smoke: parseInt(document.getElementById('smoke-val').textContent) + (data.cls === 'smoke' ? 1 : 0),
+                     fire:  parseInt(document.getElementById('fire-val').textContent)  + (data.cls === 'fire'  ? 1 : 0) });
+
+      const now = Date.now();
+      if (now - lastAlert[data.cls] > ALERT_GAP) {
+        playAlert(data.cls);
+        flashScreen(data.cls);
+        showToast(data);
+        lastAlert[data.cls] = now;
+      }
+    }
+  };
+
+  es.onerror = () => {
+    updateStatus(false, false, '');
+    setTimeout(connectSSE, 3000);
+    es.close();
+  };
+}
+
+// ── Settings panel ────────────────────────────────────────────────────────────
+function toggleSettings() {
+  const panel   = document.getElementById('settings-panel');
+  const overlay = document.getElementById('settings-overlay');
+  const btn     = document.getElementById('settings-btn');
+  const open    = panel.classList.toggle('open');
+  overlay.classList.toggle('open', open);
+  btn.classList.toggle('active', open);
+}
+
+function closeSettings() {
+  document.getElementById('settings-panel').classList.remove('open');
+  document.getElementById('settings-overlay').classList.remove('open');
+  document.getElementById('settings-btn').classList.remove('active');
+}
+
+async function applyConfig() {
+  const url  = document.getElementById('rtmp-input').value.trim();
+  const conf = parseInt(document.getElementById('conf-slider').value) / 100;
+  await fetch('/api/config', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ rtmp_url: url, conf })
+  });
+  closeSettings();
+}
+
+// ── DJI Instructions ──────────────────────────────────────────────────────────
+function toggleDJI() {
+  const body   = document.getElementById('dji-body');
+  const toggle = document.getElementById('dji-toggle');
+  body.classList.toggle('open');
+  toggle.classList.toggle('open');
+}
+
+// ── Onboarding ────────────────────────────────────────────────────────────────
+let onboardingStep = 0;
+const ONBOARDING_STEPS = 3;
+let rtmpExampleUrl = '';
+
+const OB = {
+  pt: {
+    steps: ['Bem-vindo', 'Servidor RTMP', 'Configurar DJI'],
+    s0_label: 'PASSO 1 DE 3',
+    s0_title: 'Bem-vindo ao NomoreFogos',
+    s0_desc: 'Este dashboard analisa a transmissão ao vivo do teu drone DJI e deteta <strong>fogo</strong> e <strong>fumo</strong> em tempo real com inteligência artificial.',
+    s0_need: 'Para começar precisas de:',
+    s0_c1: '<strong>Servidor RTMP</strong><br>Recebe o vídeo do drone (instalado automaticamente)',
+    s0_c2: '<strong>DJI Fly / DJI GO 4</strong><br>App do drone configurada com o URL RTMP',
+    s0_c3: '<strong>Mesma rede WiFi</strong><br>PC e telemóvel ligados à mesma rede',
+    s1_label: 'PASSO 2 DE 3',
+    s1_title: 'Servidor RTMP',
+    s1_desc: 'O servidor RTMP recebe o vídeo do drone. É iniciado automaticamente pelo <code>start.bat</code>.',
+    s1_ok_title: 'Servidor activo',
+    s1_ok_sub: 'Porta 1935 a ouvir — pronto a receber',
+    s1_err_title: 'Servidor não detectado',
+    s1_err_sub: 'Inicia o servidor manualmente:',
+    s1_retry: 'Verificar',
+    s2_label: 'PASSO 3 DE 3',
+    s2_title: 'O teu URL RTMP',
+    s2_desc: 'Copia este endereço e configura-o na app DJI:',
+    s2_steps: [
+      'Abre a <strong>DJI Fly</strong> ou <strong>DJI GO 4</strong>',
+      'Vai a <strong>Configurações → Transmissão</strong>',
+      'Escolhe <strong>RTMP personalizado</strong> e cola o endereço acima',
+      'Clica <strong>Iniciar transmissão</strong>',
+    ],
+    s2_input_label: 'Confirmar URL RTMP',
+    s2_warn: 'O PC e o telemóvel devem estar na mesma rede WiFi.',
+    copy: 'Copiar',
+    copied: 'Copiado!',
+    next: 'Continuar',
+    back: 'Voltar',
+    finish: 'Começar',
+    skip: 'Saltar',
+  },
+  en: {
+    steps: ['Welcome', 'RTMP Server', 'Configure DJI'],
+    s0_label: 'STEP 1 OF 3',
+    s0_title: 'Welcome to NomoreFogos',
+    s0_desc: 'This dashboard analyses your DJI drone\'s live stream and detects <strong>fire</strong> and <strong>smoke</strong> in real time using AI.',
+    s0_need: 'To get started you need:',
+    s0_c1: '<strong>RTMP Server</strong><br>Receives the drone video (installed automatically)',
+    s0_c2: '<strong>DJI Fly / DJI GO 4</strong><br>Drone app configured with the RTMP URL',
+    s0_c3: '<strong>Same WiFi network</strong><br>PC and phone on the same network',
+    s1_label: 'STEP 2 OF 3',
+    s1_title: 'RTMP Server',
+    s1_desc: 'The RTMP server receives the drone video. It is started automatically by <code>start.bat</code>.',
+    s1_ok_title: 'Server running',
+    s1_ok_sub: 'Port 1935 listening — ready to receive',
+    s1_err_title: 'Server not detected',
+    s1_err_sub: 'Start the server manually:',
+    s1_retry: 'Check again',
+    s2_label: 'STEP 3 OF 3',
+    s2_title: 'Your RTMP URL',
+    s2_desc: 'Copy this address and configure it in the DJI app:',
+    s2_steps: [
+      'Open <strong>DJI Fly</strong> or <strong>DJI GO 4</strong>',
+      'Go to <strong>Settings → Transmission</strong>',
+      'Choose <strong>Custom RTMP</strong> and paste the address above',
+      'Tap <strong>Start Streaming</strong>',
+    ],
+    s2_input_label: 'Confirm RTMP URL',
+    s2_warn: 'The PC and phone must be on the same WiFi network.',
+    copy: 'Copy',
+    copied: 'Copied!',
+    next: 'Continue',
+    back: 'Back',
+    finish: 'Get started',
+    skip: 'Skip',
+  }
+};
+
+let rtmpServerRunning = false;
+
+let activeRtmpStreams = [];
+
+async function checkRtmpServer() {
+  try {
+    const res = await fetch('/api/rtmp_server_status');
+    const data = await res.json();
+    rtmpServerRunning = data.running;
+    activeRtmpStreams = data.streams || [];
+    // If streams detected, pre-fill the URL in step 3
+    if (activeRtmpStreams.length > 0) {
+      // Replace localhost with the LAN IP if we know it
+      let url = activeRtmpStreams[0];
+      if (rtmpExampleUrl) {
+        const lanIp = rtmpExampleUrl.match(/rtmp:\/\/([\d.]+):/)?.[1];
+        if (lanIp) url = url.replace('127.0.0.1', lanIp);
+      }
+      rtmpExampleUrl = url;
+    }
+  } catch(e) {
+    rtmpServerRunning = false;
+    activeRtmpStreams = [];
+  }
+  if (onboardingStep === 1) renderOnboardingStep();
+}
+
+function getLanIp() {
+  if (!rtmpExampleUrl) return '127.0.0.1';
+  const parts = rtmpExampleUrl.split('//');
+  if (parts.length < 2) return '127.0.0.1';
+  return parts[1].split(':')[0] || '127.0.0.1';
+}
+
+function buildStreamList() {
+  const lanIp = getLanIp();
+  const L = OB[lang];
+  let html = '<div class="onboarding-desc" style="margin-bottom:8px;font-size:0.78rem;"><strong style="color:#4CAF82;">Stream detectado!</strong> O drone est\u00e1 a transmitir:</div>';
+  activeRtmpStreams.forEach(function(s) {
+    const displayUrl = s.replace('127.0.0.1', lanIp);
+    html += '<div class="rtmp-url-copy" style="margin-bottom:8px;">'
+          + '<div class="rtmp-url-value" id="ob-detected-url">' + displayUrl + '</div>'
+          + '<button class="copy-btn" onclick="obCopyDetected(this, \'' + displayUrl.replace(/'/g, "\\'") + '\')">' + L.copy + '</button>'
+          + '</div>';
+  });
+  html += '<div class="onboarding-desc" style="font-size:0.73rem;color:var(--ember);">Clica "Continuar" para usar este URL automaticamente.</div>';
+  // Store first detected stream as the URL to use
+  if (activeRtmpStreams.length > 0) {
+    rtmpExampleUrl = activeRtmpStreams[0].replace('127.0.0.1', lanIp);
+  }
+  return html;
+}
+
+function obCopyDetected(btn, url) {
+  navigator.clipboard.writeText(url).catch(function() {});
+  btn.textContent = OB[lang].copied;
+  btn.classList.add('copied');
+  setTimeout(function() {
+    btn.textContent = OB[lang].copy;
+    btn.classList.remove('copied');
+  }, 2000);
+}
+
+function renderOnboardingStep() {
+  const L = OB[lang];
+  const body = document.getElementById('onboarding-body');
+  const backBtn = document.getElementById('onboarding-back');
+  const nextBtn = document.getElementById('onboarding-next');
+
+  backBtn.style.display = onboardingStep === 0 ? 'none' : '';
+  backBtn.textContent = L.back;
+  nextBtn.textContent = onboardingStep === ONBOARDING_STEPS - 1 ? L.finish : L.next;
+
+  // Dots
+  const dots = document.getElementById('onboarding-dots');
+  dots.innerHTML = Array.from({length: ONBOARDING_STEPS}, (_, i) =>
+    `<div class="onboarding-dot ${i === onboardingStep ? 'active' : ''}"></div>`
+  ).join('');
+
+  if (onboardingStep === 0) {
+    body.innerHTML = `
+      <div class="onboarding-step-label">${L.s0_label}</div>
+      <div class="onboarding-title">${L.s0_title}</div>
+      <div class="onboarding-desc">${L.s0_desc}</div>
+      <div class="onboarding-desc" style="margin-bottom:12px;font-size:0.78rem;">${L.s0_need}</div>
+      <div class="onboarding-checklist">
+        <div class="onboarding-check"><div class="onboarding-check-icon">🖥️</div><div><strong>${L.s0_c1.match(/<strong>(.*?)<\/strong>/)[1]}</strong>${L.s0_c1.replace(/<strong>.*?<\/strong>/, '')}</div></div>
+        <div class="onboarding-check"><div class="onboarding-check-icon">📱</div><div><strong>${L.s0_c2.match(/<strong>(.*?)<\/strong>/)[1]}</strong>${L.s0_c2.replace(/<strong>.*?<\/strong>/, '')}</div></div>
+        <div class="onboarding-check"><div class="onboarding-check-icon">📡</div><div><strong>${L.s0_c3.match(/<strong>(.*?)<\/strong>/)[1]}</strong>${L.s0_c3.replace(/<strong>.*?<\/strong>/, '')}</div></div>
+      </div>`;
+  }
+
+  else if (onboardingStep === 1) {
+    const ok = rtmpServerRunning;
+    body.innerHTML = `
+      <div class="onboarding-step-label">${L.s1_label}</div>
+      <div class="onboarding-title">${L.s1_title}</div>
+      <div class="onboarding-desc">${L.s1_desc}</div>
+      <div class="rtmp-status-box ${ok ? 'ok' : 'error'}">
+        <div class="rtmp-status-left">
+          <div class="rtmp-status-dot"></div>
+          <div class="rtmp-status-text">
+            <strong>${ok ? L.s1_ok_title : L.s1_err_title}</strong>
+            <span>${ok ? L.s1_ok_sub : L.s1_err_sub}</span>
+          </div>
+        </div>
+        <button class="rtmp-status-retry" onclick="checkRtmpServer()">${L.s1_retry}</button>
+      </div>
+      ${!ok ? `
+        <div class="onboarding-code-box">npm install -g node-media-server</div>
+        <div class="onboarding-code-box" style="margin-top:-8px;">npx node-media-server</div>
+        <div class="onboarding-desc" style="font-size:0.75rem;margin-top:4px;">Executa estes comandos num terminal e clica "Verificar".</div>
+      ` : ''}
+      ${ok && activeRtmpStreams.length > 0 ? buildStreamList() : ok ? `
+        <div class="onboarding-desc" style="font-size:0.76rem;margin-top:4px;">
+          Servidor pronto. Liga o drone e clica "Verificar" para detectar o stream activo.
+        </div>
+      ` : ''}`;
+  }
+
+  else if (onboardingStep === 2) {
+    body.innerHTML = `
+      <div class="onboarding-step-label">${L.s2_label}</div>
+      <div class="onboarding-title">${L.s2_title}</div>
+      <div class="onboarding-desc">${L.s2_desc}</div>
+      <div class="rtmp-url-copy">
+        <div class="rtmp-url-value" id="ob-rtmp-url">${rtmpExampleUrl || 'rtmp://…:1935/live/drone'}</div>
+        <button class="copy-btn" id="ob-copy-btn" onclick="obCopyUrl()">${L.copy}</button>
+      </div>
+      <div class="onboarding-steps-mini">
+        ${L.s2_steps.map((s, i) => `
+          <div class="onboarding-step-mini">
+            <div class="step-num-mini">${i+1}</div>
+            <div class="step-text-mini">${s}</div>
+          </div>`).join('')}
+      </div>
+      <div class="onboarding-input-wrap">
+        <div class="onboarding-input-label">${L.s2_input_label}</div>
+        <input type="text" class="onboarding-input" id="ob-rtmp-input"
+               placeholder="rtmp://192.168.1.100:1935/live/drone"
+               value="${rtmpExampleUrl || (document.getElementById('rtmp-input') ? document.getElementById('rtmp-input').value : '')}">
+      </div>
+      <div class="onboarding-desc" style="font-size:0.73rem;margin-bottom:0;">⚠️ ${L.s2_warn}</div>`;
+  }
+}
+
+function obCopyUrl() {
+  const url = document.getElementById('ob-rtmp-url').textContent;
+  navigator.clipboard.writeText(url).catch(() => {});
+  const btn = document.getElementById('ob-copy-btn');
+  btn.textContent = OB[lang].copied;
+  btn.classList.add('copied');
+  setTimeout(() => {
+    btn.textContent = OB[lang].copy;
+    btn.classList.remove('copied');
+  }, 2000);
+}
+
+function onboardingNext() {
+  if (onboardingStep === ONBOARDING_STEPS - 1) {
+    // Apply RTMP URL: prefer what user typed, fall back to auto-detected stream
+    const obInput = document.getElementById('ob-rtmp-input');
+    const urlToUse = (obInput && obInput.value.trim()) || rtmpExampleUrl;
+    if (urlToUse) {
+      document.getElementById('rtmp-input').value = urlToUse;
+      fetch('/api/config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ rtmp_url: urlToUse })
+      });
+    }
+    closeOnboarding();
+    return;
+  }
+  onboardingStep++;
+  if (onboardingStep === 1) checkRtmpServer();
+  renderOnboardingStep();
+}
+
+function onboardingPrev() {
+  if (onboardingStep === 0) return;
+  onboardingStep--;
+  renderOnboardingStep();
+}
+
+function openOnboarding() {
+  onboardingStep = 0;
+  document.getElementById('onboarding-backdrop').classList.remove('hidden');
+  renderOnboardingStep();
+  // Pre-fill URL if available
+  if (rtmpExampleUrl) renderOnboardingStep();
+}
+
+function closeOnboarding() {
+  document.getElementById('onboarding-backdrop').classList.add('hidden');
+  localStorage.setItem('nomorefogos_onboarded', '1');
+}
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+async function init() {
+  // Load current config
+  let currentRtmpUrl = '';
+  try {
+    const res  = await fetch('/api/config');
+    const data = await res.json();
+    currentRtmpUrl = data.rtmp_url || '';
+    document.getElementById('rtmp-input').value = currentRtmpUrl;
+    const confPct = Math.round((data.conf || 0.25) * 100);
+    document.getElementById('conf-slider').value = confPct;
+    document.getElementById('conf-val-display').textContent = confPct + '%';
+    if (data.session_start) sessionStart = new Date(data.session_start).getTime();
+    updateStatus(data.connected, data.model_loaded, data.last_error);
+    updateCounts(data.detection_count || {smoke:0, fire:0});
+  } catch(e) {}
+
+  // Load local IP for DJI instructions
+  try {
+    const res  = await fetch('/api/local_ip');
+    const data = await res.json();
+    document.getElementById('rtmp-example-url').textContent = data.rtmp_example;
+    rtmpExampleUrl = data.rtmp_example;
+  } catch(e) {}
+
+  // Apply language
+  setLang('pt');
+
+  // Show onboarding: first visit OR no RTMP URL configured
+  if (!currentRtmpUrl || !localStorage.getItem('nomorefogos_onboarded')) {
+    openOnboarding();
+  }
+
+  // Start SSE
+  connectSSE();
+}
+
+init();
+</script>
+</body>
+</html>
