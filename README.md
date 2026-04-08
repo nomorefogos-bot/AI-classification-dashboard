@@ -6,6 +6,13 @@
 
 ## 🇵🇹 Português (Portugal)
 
+### 🎬 Tutorial em vídeo
+**[▶ Ver no YouTube — Como usar o dashboard com o feed do drone](https://youtu.be/nW5LROCvpNg)**
+
+[![Tutorial NoMoreFogos](https://img.youtube.com/vi/nW5LROCvpNg/maxresdefault.jpg)](https://youtu.be/nW5LROCvpNg)
+
+---
+
 Olá e bem-vindo ao repositório do **NoMoreFogos**, onde iremos lançar a versão mais recente do código do nosso sistema para que possa construir o seu próprio. Por agora o sistema ainda está numa fase muito inicial e tudo é mais uma **Prova de Conceito (PoC)** do que um produto final.
 
 Este sistema é essencialmente uma **IA treinada com a base de dados D-Fire** ([Pedrobiu D-Fire dataset](https://github.com/gaiasd/DFireDataset)), treinada no Kaggle através do notebook disponível em [`training/fire_smoke_detection_training.ipynb`](training/fire_smoke_detection_training.ipynb). Esse notebook será atualizado com o código exato utilizado.
@@ -48,6 +55,13 @@ nomorefogos-opensource/
 ---
 
 ## 🇬🇧 English
+
+### 🎬 Video tutorial
+**[▶ Watch on YouTube — How to use the dashboard with the drone feed](https://youtu.be/nW5LROCvpNg)**
+
+[![NoMoreFogos tutorial](https://img.youtube.com/vi/nW5LROCvpNg/maxresdefault.jpg)](https://youtu.be/nW5LROCvpNg)
+
+---
 
 Hi and welcome to the **NoMoreFogos** repository, where we will be releasing the latest codebase of our system so that you can build your own. For now the system is still in a very early stage and everything is more of a **Proof of Concept (PoC)** than a finished product.
 

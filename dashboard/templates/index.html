@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>NomoreFogos — Deteção ao Vivo</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text x='50' y='82' font-size='68' text-anchor='middle'>🔥</text><circle cx='50' cy='50' r='44' fill='none' stroke='red' stroke-width='8'/><line x1='19' y1='19' x2='81' y2='81' stroke='red' stroke-width='8' stroke-linecap='round'/></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -81,14 +82,24 @@ header {
   text-decoration: none;
 }
 .logo-icon {
+  position: relative;
   width: 30px; height: 30px;
   background: var(--ember);
   border-radius: 7px;
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: center;
-  font-size: 16px;
+  padding-bottom: 2px;
+  font-size: 14px;
+  line-height: 1;
   flex-shrink: 0;
+}
+.logo-icon svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
 }
 .logo-text {
   font-family: var(--font-head);
@@ -1104,7 +1115,7 @@ input[type=range]::-webkit-slider-thumb {
 <!-- ═══ HEADER ═══ -->
 <header>
   <div class="logo">
-    <div class="logo-icon">🔥</div>
+    <div class="logo-icon">🔥<svg viewBox="0 0 32 32" fill="none"><circle cx="16" cy="16" r="13" stroke="#e11d1d" stroke-width="2.5"/><line x1="7" y1="7" x2="25" y2="25" stroke="#e11d1d" stroke-width="2.5" stroke-linecap="round"/></svg></div>
     <span class="logo-text">nomorefogos</span>
   </div>
 
